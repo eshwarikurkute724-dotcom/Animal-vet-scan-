@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VETSCAN — Animal Diagnostics Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A1220;
+    --panel:#0F1B30;
+    --panel-2:#122140;
+    --line:#1E2E4D;
+    --line-bright:#2C4370;
+    --text:#E7ECF5;
+    --text-dim:#8B96AC;
+    --cyan:#35E7C9;
+    --violet:#8C6CFF;
+    --amber:#FFB347;
+    --red:#FF5D5D;
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'IBM Plex Sans', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 20% 0%, rgba(140,108,255,0.08), transparent 40%),
+      radial-gradient(circle at 80% 10%, rgba(53,231,201,0.07), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    padding:28px 20px 80px;
+  }
+  .wrap{max-width:1100px; margin:0 auto;}
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding-bottom:20px; margin-bottom:28px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:34px; height:34px; border-radius:8px;
+    border:1px solid var(--cyan);
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+  }
+  .brand-mark::after{
+    content:""; position:absolute; inset:6px;
+    border:1px solid var(--cyan); opacity:0.5; border-radius:3px;
+  }
+  .brand-name{font-family:var(--font-display); font-size:18px; font-weight:700; letter-spacing:0.06em;}
+  .brand-sub{font-family:var(--font-mono); font-size:11px; color:var(--text-dim); letter-spacing:0.08em;}
+  .status-row{display:flex; gap:22px; align-items:center;}
+  .status-item{font-family:var(--font-mono); font-size:12px; color:var(--text-dim); display:flex; align-items:center; gap:7px;}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan);}
+  @media (prefers-reduced-motion:no-preference){
+    .dot.live{animation:pulse-dot 1.8s ease-in-out infinite;}
+  }
+  @keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:0.35;}}
+
+  /* ---------- hero scan panel ---------- */
+  .scan-panel{
+    position:relative;
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line-bright);
+    border-radius:14px;
+    padding:26px;
+    margin-bottom:28px;
+    overflow:hidden;
+  }
+  .corner{position:absolute; width:18px; height:18px; border-color:var(--cyan); opacity:0.7;}
+  .corner.tl{top:10px; left:10px; border-top:1px solid; border-left:1px solid;}
+  .corner.tr{top:10px; right:10px; border-top:1px solid; border-right:1px solid;}
+  .corner.bl{bottom:10px; left:10px; border-bottom:1px solid; border-left:1px solid;}
+  .corner.br{bottom:10px; right:10px; border-bottom:1px solid; border-right:1px solid;}
+
+  .scan-header{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:22px; flex-wrap:wrap; gap:8px;}
+  .scan-eyebrow{font-family:var(--font-mono); font-size:11px; color:var(--cyan); letter-spacing:0.12em; text-transform:uppercase;}
+  .scan-id{font-family:var(--font-mono); font-size:11px; color:var(--text-dim);}
+
+  .scan-grid{display:grid; grid-template-columns:1.1fr 1fr; gap:28px;}
+  @media (max-width:720px){.scan-grid{grid-template-columns:1fr;}}
+
+  .vitals-visual{
+    position:relative; border:1px solid var(--line); border-radius:10px;
+    background:rgba(53,231,201,0.03);
+    height:200px; overflow:hidden;
+  }
+  .scan-sweep{
+    position:absolute; top:0; bottom:0; width:2px;
+    background:linear-gradient(180deg, transparent, var(--cyan), transparent);
+    box-shadow:0 0 12px var(--cyan);
+    left:0;
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .scan-sweep{animation:sweep 3.2s linear infinite;}
+  }
+  @keyframes sweep{0%{left:0;}100%{left:100%;}}
+  .vitals-visual svg{width:100%; height:100%;}
+
+  .risk-badge{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:var(--font-mono); font-size:12px; letter-spacing:0.05em;
+    padding:6px 12px; border-radius:20px; border:1px solid var(--amber);
+    color:var(--amber); background:rgba(255,179,71,0.08);
+    margin-bottom:16px;
+  }
+  .risk-badge .dot{background:var(--amber); box-shadow:0 0 8px var(--amber);}
+
+  .reading{display:flex; align-items:baseline; gap:10px; margin-bottom:6px;}
+  .reading-value{font-family:var(--font-mono); font-size:42px; font-weight:500; color:var(--text);}
+  .reading-unit{font-family:var(--font-mono); font-size:16px; color:var(--text-dim);}
+  .reading-label{font-family:var(--font-mono); font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:18px;}
+
+  .param-list{display:flex; flex-direction:column; gap:12px;}
+  .param{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 14px; border:1px solid var(--line); border-radius:8px;
+    background:rgba(255,255,255,0.015);
+  }
+  .param-name{font-size:13px; color:var(--text-dim);}
+  .param-val{font-family:var(--font-mono); font-size:14px;}
+  .param-val.ok{color:var(--cyan);}
+  .param-val.warn{color:var(--amber);}
+
+  /* ---------- section heading ---------- */
+  .section-head{display:flex; align-items:center; gap:12px; margin:36px 0 16px;}
+  .section-title{font-family:var(--font-display); font-size:16px; font-weight:700; letter-spacing:0.03em;}
+  .section-rule{flex:1; height:1px; background:var(--line);}
+
+  /* ---------- history log ---------- */
+  .log{
+    border:1px solid var(--line); border-radius:10px; overflow:hidden;
+    font-family:var(--font-mono); font-size:13px;
+  }
+  .log-row{
+    display:grid; grid-template-columns:100px 90px 1fr 110px;
+    padding:12px 16px; border-bottom:1px solid var(--line);
+    align-items:center; gap:10px;
+  }
+  .log-row:last-child{border-bottom:none;}
+  .log-row.head{color:var(--text-dim); font-size:11px; text-transform:uppercase; letter-spacing:0.08em; background:rgba(255,255,255,0.02);}
+  .tag{padding:3px 9px; border-radius:12px; font-size:11px; display:inline-block; width:fit-content;}
+  .tag.healthy{color:var(--cyan); border:1px solid var(--cyan); background:rgba(53,231,201,0.08);}
+  .tag.moderate{color:var(--amber); border:1px solid var(--amber); background:rgba(255,179,71,0.08);}
+  .tag.high{color:var(--red); border:1px solid var(--red); background:rgba(255,93,93,0.08);}
+
+  /* ---------- future scope ---------- */
+  .roadmap-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:14px;}
+  .roadmap-card{
+    border:1px solid var(--line); border-radius:10px; padding:18px;
+    background:rgba(140,108,255,0.03);
+    position:relative;
+  }
+  .roadmap-card::before{
+    content:""; position:absolute; top:0; left:0; width:100%; height:2px;
+    background:linear-gradient(90deg, var(--violet), transparent);
+  }
+  .roadmap-tag{
+    font-family:var(--font-mono); font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+    padding:3px 8px; border-radius:4px; display:inline-block; margin-bottom:12px;
+  }
+  .roadmap-tag.next{color:var(--cyan); border:1px solid var(--cyan);}
+  .roadmap-tag.research{color:var(--violet); border:1px solid var(--violet);}
+  .roadmap-tag.longterm{color:var(--text-dim); border:1px solid var(--line-bright);}
+  .roadmap-title{font-family:var(--font-display); font-size:14px; font-weight:500; margin-bottom:6px;}
+  .roadmap-desc{font-size:12.5px; color:var(--text-dim); line-height:1.55;}
+
+  .record-bar{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
+  .record-input{
+    font-family:var(--font-mono); font-size:12.5px; color:var(--text);
+    background:rgba(255,255,255,0.02); border:1px solid var(--line-bright);
+    border-radius:6px; padding:9px 12px; outline:none; min-width:200px;
+  }
+  .record-input:focus{border-color:var(--cyan);}
+  .record-btn{
+    font-family:var(--font-mono); font-size:12px; letter-spacing:0.03em;
+    color:var(--bg); background:var(--cyan); border:none; border-radius:6px;
+    padding:9px 16px; cursor:pointer;
+  }
+  .record-btn:hover{opacity:0.88;}
+  .record-btn.ghost{background:transparent; color:var(--text-dim); border:1px solid var(--line-bright);}
+  .record-error{font-family:var(--font-mono); font-size:11.5px; color:var(--red);}
+  .empty-state{
+    border:1px dashed var(--line-bright); border-radius:10px; padding:24px;
+    text-align:center; font-family:var(--font-mono); font-size:12.5px; color:var(--text-dim);
+  }
+
+  footer{margin-top:40px; text-align:center; font-family:var(--font-mono); font-size:11px; color:var(--text-dim);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div>
+        <div class="brand-name">VETSCAN</div>
+        <div class="brand-sub">FIELD DIAGNOSTIC CONSOLE</div>
+      </div>
+    </div>
+    <div class="status-row">
+      <div class="status-item"><span class="dot live"></span> DEVICE LINKED</div>
+      <div class="status-item">BATTERY 84%</div>
+      <div class="status-item">UNIT #VS-014</div>
+    </div>
+  </div>
+
+  <div class="scan-panel">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+
+    <div class="scan-header">
+      <div class="scan-eyebrow">Live scan · Cattle</div>
+      <div class="scan-id">ANIMAL ID · CTL-0092 &nbsp;|&nbsp; 14 AUG 2026, 11:42</div>
+    </div>
+
+    <div class="scan-grid">
+      <div>
+        <div class="vitals-visual">
+          <div class="scan-sweep"></div>
+          <svg viewBox="0 0 400 200" preserveAspectRatio="none">
+            <polyline fill="none" stroke="#35E7C9" stroke-width="1.5" opacity="0.8"
+              points="0,140 40,140 55,90 70,150 85,60 100,140 400,140" />
+          </svg>
+        </div>
+      </div>
+      <div>
+        <div class="risk-badge"><span class="dot"></span> MODERATE RISK</div>
+        <div class="reading-label">Body temperature</div>
+        <div class="reading">
+          <span class="reading-value">39.6</span>
+          <span class="reading-unit">°C</span>
+        </div>
+        <div class="param-list">
+          <div class="param"><span class="param-name">Skin / mouth lesion scan</span><span class="param-val warn">Mild lesion detected · 71%</span></div>
+          <div class="param"><span class="param-name">Fever threshold</span><span class="param-val warn">Above normal (38.0–39.3°C)</span></div>
+          <div class="param"><span class="param-name">Combined assessment</span><span class="param-val warn">Flag for vet review</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <div class="section-title">Scan history</div>
+    <div class="section-rule"></div>
+  </div>
+
+  <div class="record-bar">
+    <input id="animalId" class="record-input" type="text" placeholder="Animal ID e.g. CTL-0093" maxlength="20">
+    <button id="simulateBtn" class="record-btn">Simulate scan</button>
+    <button id="clearBtn" class="record-btn ghost">Clear history</button>
+    <span id="recordError" class="record-error"></span>
+  </div>
+
+  <div class="log" id="logTable">
+    <div class="log-row head"><div>Time</div><div>ID</div><div>Result</div><div>Status</div></div>
+    <div id="logBody"></div>
+  </div>
+  <div id="emptyState" class="empty-state" style="display:none;">No scans recorded yet. Run a simulated scan above to start the log.</div>
+
+  <div class="section-head">
+    <div class="section-title">Future scope</div>
+    <div class="section-rule"></div>
+  </div>
+  <div class="roadmap-grid">
+    <div class="roadmap-card">
+      <span class="roadmap-tag next">Next phase</span>
+      <div class="roadmap-title">Heart rate / pulse (PPG)</div>
+      <div class="roadmap-desc">Contact pulse sensor adds a second vital sign, improving confidence when combined with temperature.</div>
+    </div>
+    <div class="roadmap-card">
+      <span class="roadmap-tag next">Next phase</span>
+      <div class="roadmap-title">Mastitis detection</div>
+      <div class="roadmap-desc">Milk conductivity probe flags early-stage udder infection, the costliest dairy disease to catch late.</div>
+    </div>
+    <div class="roadmap-card">
+      <span class="roadmap-tag next">Next phase</span>
+      <div class="roadmap-title">Edge inference</div>
+      <div class="roadmap-desc">Run the model on-device (TFLite on ESP32/Pi) so diagnosis works with no internet connection in the field.</div>
+    </div>
+    <div class="roadmap-card">
+      <span class="roadmap-tag research">In research</span>
+      <div class="roadmap-title">Rumination & activity tracking</div>
+      <div class="roadmap-desc">Accelerometer-based chewing and movement patterns are early indicators of illness before visible symptoms.</div>
+    </div>
+    <div class="roadmap-card">
+      <span class="roadmap-tag research">In research</span>
+      <div class="roadmap-title">Respiratory sound analysis</div>
+      <div class="roadmap-desc">Microphone + audio ML to detect coughing patterns linked to respiratory disease, especially in poultry.</div>
+    </div>
+    <div class="roadmap-card">
+      <span class="roadmap-tag longterm">Long-term</span>
+      <div class="roadmap-title">Gait / lameness detection</div>
+      <div class="roadmap-desc">Camera-based pose estimation to catch lameness and mobility issues from walking pattern alone.</div>
+    </div>
+    <div class="roadmap-card">
+      <span class="roadmap-tag longterm">Long-term</span>
+      <div class="roadmap-title">Breed & age calibration</div>
+      <div class="roadmap-desc">Adjust healthy baselines automatically per breed, age, and climate instead of one fixed threshold.</div>
+    </div>
+    <div class="roadmap-card">
+      <span class="roadmap-tag longterm">Long-term</span>
+      <div class="roadmap-title">Herd-scale dashboard</div>
+      <div class="roadmap-desc">Aggregate scans across an entire herd or farm, with outbreak-pattern alerts across animals.</div>
+    </div>
+  </div>
+
+  <footer>VETSCAN prototype console · scans are saved to this browser via window.storage</footer>
+</div>
+
+<script>
+const HISTORY_KEY = 'vetscan_history';
+const SEED = [
+  { time: '11:42', id: 'CTL-0092', result: 'Skin lesion, fever', status: 'moderate' },
+  { time: '10:58', id: 'CTL-0087', result: 'No anomalies', status: 'healthy' },
+  { time: '10:31', id: 'CTL-0081', result: 'Lesion pattern match: LSD', status: 'high' },
+  { time: '09:47', id: 'CTL-0079', result: 'No anomalies', status: 'healthy' }
+];
+
+function statusLabel(s){
+  return s === 'healthy' ? 'Healthy' : s === 'moderate' ? 'Moderate' : 'High';
+}
+
+function renderHistory(scans){
+  const body = document.getElementById('logBody');
+  const empty = document.getElementById('emptyState');
+  const table = document.getElementById('logTable');
+  if(!scans || scans.length === 0){
+    body.innerHTML = '';
+    table.style.display = 'none';
+    empty.style.display = 'block';
+    return;
+  }
+  table.style.display = 'block';
+  empty.style.display = 'none';
+  body.innerHTML = scans.map(s => `
+    <div class="log-row">
+      <div>${s.time}</div>
+      <div>${s.id}</div>
+      <div>${s.result}</div>
+      <div><span class="tag ${s.status}">${statusLabel(s.status)}</span></div>
+    </div>
+  `).join('');
+}
+
+async function loadHistory(){
+  try{
+    const res = await window.storage.get(HISTORY_KEY, false);
+    const scans = res ? JSON.parse(res.value) : SEED;
+    renderHistory(scans);
+    return scans;
+  }catch(err){
+    renderHistory(SEED);
+    return SEED;
+  }
+}
+
+async function saveHistory(scans){
+  try{
+    const result = await window.storage.set(HISTORY_KEY, JSON.stringify(scans), false);
+    if(!result){
+      document.getElementById('recordError').textContent = 'Could not save scan, try again.';
+    }else{
+      document.getElementById('recordError').textContent = '';
+    }
+  }catch(err){
+    document.getElementById('recordError').textContent = 'Storage error, scan not saved.';
+  }
+}
+
+function simulateReading(){
+  const temp = (37.8 + Math.random() * 2.2).toFixed(1);
+  const lesionRoll = Math.random();
+  let status, result;
+  if(temp > 39.5 && lesionRoll > 0.6){
+    status = 'high';
+    result = `Lesion match + fever (${temp}°C)`;
+  } else if(temp > 39.3 || lesionRoll > 0.7){
+    status = 'moderate';
+    result = temp > 39.3 ? `Elevated temp (${temp}°C)` : 'Mild lesion signal';
+  } else {
+    status = 'healthy';
+    result = 'No anomalies';
+  }
+  return { status, result };
+}
+
+document.getElementById('simulateBtn').addEventListener('click', async () => {
+  const idInput = document.getElementById('animalId');
+  const errorEl = document.getElementById('recordError');
+  const id = idInput.value.trim();
+  if(!id){
+    errorEl.textContent = 'Enter an animal ID first';
+    idInput.focus();
+    return;
+  }
+  errorEl.textContent = '';
+  const now = new Date();
+  const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const reading = simulateReading();
+  const scans = await loadHistory();
+  const updated = [{ time, id, result: reading.result, status: reading.status }, ...scans];
+  renderHistory(updated);
+  await saveHistory(updated);
+  idInput.value = '';
+});
+
+document.getElementById('clearBtn').addEventListener('click', async () => {
+  renderHistory([]);
+  await saveHistory([]);
+});
+
+loadHistory();
+</script>
+</body>
+</html>
